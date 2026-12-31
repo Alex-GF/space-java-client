@@ -2,11 +2,12 @@
 
 ## Release 0.6.0
 
-Upgrade before deploying SPACE 2.0. Both `/pricings` and `/contracts` send the configured
+Upgrade before deploying SPACE 1.12. Both `/pricings` and `/contracts` send the configured
 API key at connection time. Organization keys of any scope select their own organization.
 With a user key, set `organizationId` to an organization you can access. Revocation stops delivery.
-On SPACE 2.0 a new manual version emits `pricing_created` followed by `pricing_actived`.
-Refresh on `pricing_actived` alone to handle manual uploads, SPHERE imports and reactivations once.
+Each new version, including a SPHERE import, emits `pricing_created` before `pricing_activated`
+when activated. Refresh on activation only. The SDK accepts the deprecated `pricing_actived`
+spelling and delivers one activation for both wire messages with the same `eventId`.
 Contact changes now emit `contract_novated` even when the version hash stays the same.
 
 ## Release 0.5.0
@@ -383,7 +384,7 @@ client.on("pricing_archived", data -> {
     System.out.println("Pricing archived: " + data);
 });
 
-client.on("pricing_actived", data -> {
+client.on("pricing_activated", data -> {
     System.out.println("Pricing activated: " + data);
 });
 
@@ -782,7 +783,7 @@ Available WebSocket events:
 - `synchronized`: Connected to WebSocket
 - `pricing_created`: New pricing created
 - `pricing_archived`: Pricing archived
-- `pricing_actived`: Pricing activated
+- `pricing_activated`: Pricing activated
 - `service_disabled`: Service disabled
 - `contract_created`, `contract_novated`, `contract_deleted`, `contract_renewed`: A contract of the
   API key's organisation changed (callback receives `ContractEventDetails`)

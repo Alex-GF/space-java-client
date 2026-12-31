@@ -8,7 +8,7 @@ import java.util.Iterator;
 
 /**
  * The {@code details} of a pricing event ({@code pricing_created}, {@code pricing_archived},
- * {@code pricing_actived}, {@code service_disabled}). It is the {@link JSONObject} SPACE sent, so
+ * {@code pricing_activated} (formerly {@code pricing_actived}), {@code service_disabled}). It is the {@link JSONObject} SPACE sent, so
  * listeners that read it as one keep working, plus the event's own fields.
  */
 public class PricingEventDetails extends JSONObject {

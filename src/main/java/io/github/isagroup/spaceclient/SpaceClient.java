@@ -52,7 +52,7 @@ public class SpaceClient {
 
     private final Set<String> validEvents = new HashSet<>(Arrays.asList(
             "synchronized", "pricing_created", "pricing_archived", 
-            "pricing_actived", "service_disabled", "error", "resync",
+            "pricing_activated", "service_disabled", "error", "resync",
             "contract_created", "contract_novated", "contract_deleted", "contract_renewed"
     ));
     
@@ -64,6 +64,12 @@ public class SpaceClient {
 
     /** The {@code eventId}s seen recently, shared by both namespaces; {@code null} when off. */
     private final EventIdWindow eventIds;
+    private final EventIdWindow activationIds = new EventIdWindow();
+
+    private static String eventName(String raw) {
+        String name = raw.toLowerCase(java.util.Locale.ROOT);
+        return "pricing_actived".equals(name) ? "pricing_activated" : name;
+    }
 
     /** The namespaces that connected before, to tell a reconnection from the first connection. */
     private final Set<String> connectedBefore = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -252,7 +258,7 @@ public class SpaceClient {
      * ignored here: contract events only come from the authenticated {@code /contracts} namespace.
      */
     void dispatchPricingMessage(JSONObject data) {
-        String code = data.optString("code", "").toLowerCase();
+        String code = eventName(data.optString("code", ""));
         if (CONTRACT_EVENTS.contains(code)) {
             return;
         }
@@ -272,10 +278,12 @@ public class SpaceClient {
      */
     private boolean acceptEvent(JSONObject data) {
         Object eventId = data.opt("eventId");
-        if (eventIds == null || !(eventId instanceof String) || ((String) eventId).isEmpty()) {
+        if (!(eventId instanceof String) || ((String) eventId).isEmpty()) {
             return true;
         }
-        return eventIds.accept((String) eventId);
+        if (eventIds != null) return eventIds.accept((String) eventId);
+        return !"pricing_activated".equals(eventName(data.optString("code", "")))
+                || activationIds.accept((String) eventId);
     }
 
     /**
@@ -425,7 +433,7 @@ public class SpaceClient {
      * @param callback The function to execute when the event is triggered
      */
     public void on(String event, Consumer<Object> callback) {
-        String eventLower = event.toLowerCase();
+        String eventLower = eventName(event);
         if (validEvents.contains(eventLower)) {
             callbackFunctions.put(eventLower, callback);
             if (CONTRACT_EVENTS.contains(eventLower)) {
@@ -442,7 +450,7 @@ public class SpaceClient {
      * @param event The name of the event to remove
      */
     public void removeListener(String event) {
-        String eventLower = event.toLowerCase();
+        String eventLower = eventName(event);
         if (validEvents.contains(eventLower)) {
             callbackFunctions.remove(eventLower);
             if (!hasContractListeners()) {

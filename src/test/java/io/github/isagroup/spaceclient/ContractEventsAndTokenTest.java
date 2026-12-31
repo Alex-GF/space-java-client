@@ -126,6 +126,22 @@ class ContractEventsAndTokenTest {
     }
 
     @Test
+    void activationAliasesCoalesceWithGeneralDeduplicationOff() throws Exception {
+        SpaceConnectionOptions options = new SpaceConnectionOptions("http://localhost:1", "org-key");
+        options.setEventDeduplication(false);
+        client = new SpaceClient(options);
+        List<Object> seen = new ArrayList<>();
+        client.on("pricing_activated", seen::add);
+        for (String[] pair : new String[][] {
+                {"PRICING_ACTIVED", "legacy"}, {"PRICING_ACTIVED", "pair"},
+                {"PRICING_ACTIVATED", "pair"}, {"PRICING_ACTIVATED", "new"}}) {
+            client.dispatchPricingMessage(new JSONObject().put("code", pair[0])
+                    .put("eventId", pair[1]).put("details", pair[1]));
+        }
+        assertThat(seen).containsExactly("legacy", "pair", "new");
+    }
+
+    @Test
     void manualVersionDispatchesBothEventsOnceWithoutClearingContractCache() throws Exception {
         connect(true);
         String key = client.cache.getContractKey("u1");
@@ -133,8 +149,9 @@ class ContractEventsAndTokenTest {
         List<String> seen = new ArrayList<>();
         client.on("pricing_created", data -> seen.add("created"));
         client.on("pricing_actived", data -> seen.add("active"));
-        for (String code : List.of("PRICING_CREATED", "PRICING_ACTIVED")) {
+        for (String code : List.of("PRICING_CREATED", "PRICING_ACTIVATED", "PRICING_ACTIVED")) {
             client.dispatchPricingMessage(new JSONObject().put("code", code)
+                    .put("eventId", code.startsWith("PRICING_ACT") ? "activation" : code)
                     .put("details", new JSONObject().put("serviceName", "svc").put("pricingVersion", "1")));
         }
         assertThat(seen).containsExactly("created", "active");
