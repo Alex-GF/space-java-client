@@ -199,7 +199,7 @@ public class SpaceClient {
 
         this.socketClient = IO.socket(wsUrl, opts);
         // Don't auto-connect on initialization
-        this.pricingSocketNamespace = socketClient.io().socket("/pricings");
+        this.pricingSocketNamespace = socketClient.io().socket("/pricings", eventOptions());
         socketClient.io().on(Manager.EVENT_OPEN, onManagerOpen);
         socketClient.io().on(Manager.EVENT_CLOSE, onManagerClose);
         
@@ -318,6 +318,17 @@ public class SpaceClient {
         }
     }
 
+    private io.socket.client.Manager.Options eventOptions() {
+        io.socket.client.Manager.Options opts = new io.socket.client.Manager.Options();
+        opts.auth = new HashMap<>();
+        opts.auth.put("apiKey", apiKey);
+        if (organizationId != null && !organizationId.isEmpty()) {
+            // Member user keys act in an organisation they name.
+            opts.auth.put("organizationId", organizationId);
+        }
+        return opts;
+    }
+
     /**
      * Opens the authenticated {@code /contracts} namespace (creating and wiring it on first use).
      * The API key goes in the socket.io {@code auth} payload: {@code {apiKey: "..."}}, plus
@@ -328,14 +339,7 @@ public class SpaceClient {
             return;
         }
         if (contractSocketNamespace == null) {
-            io.socket.client.Manager.Options opts = new io.socket.client.Manager.Options();
-            opts.auth = new HashMap<>();
-            opts.auth.put("apiKey", apiKey);
-            if (organizationId != null && !organizationId.isEmpty()) {
-                // Member user keys act in an organisation they name.
-                opts.auth.put("organizationId", organizationId);
-            }
-            contractSocketNamespace = socketClient.io().socket("/contracts", opts);
+            contractSocketNamespace = socketClient.io().socket("/contracts", eventOptions());
             contractSocketNamespace.on(Socket.EVENT_CONNECT, args -> onNamespaceConnected(ResyncInfo.CONTRACTS));
             contractSocketNamespace.on("message", args -> {
                 if (args.length > 0 && args[0] instanceof JSONObject) {

@@ -117,8 +117,28 @@ class ContractEventsAndTokenTest {
 
         client.on("contract_novated", data -> { });
 
+        Field pricing = SpaceClient.class.getDeclaredField("pricingSocketNamespace");
+        pricing.setAccessible(true);
+        assertThat(authOf((Socket) pricing.get(client)))
+                .containsExactlyInAnyOrderEntriesOf(Map.of("apiKey", "org-key", "organizationId", "org-1"));
         assertThat(authOf(client.contractSocketNamespace()))
                 .containsExactlyInAnyOrderEntriesOf(Map.of("apiKey", "org-key", "organizationId", "org-1"));
+    }
+
+    @Test
+    void manualVersionDispatchesBothEventsOnceWithoutClearingContractCache() throws Exception {
+        connect(true);
+        String key = client.cache.getContractKey("u1");
+        client.cache.set(key, new Contract());
+        List<String> seen = new ArrayList<>();
+        client.on("pricing_created", data -> seen.add("created"));
+        client.on("pricing_actived", data -> seen.add("active"));
+        for (String code : List.of("PRICING_CREATED", "PRICING_ACTIVED")) {
+            client.dispatchPricingMessage(new JSONObject().put("code", code)
+                    .put("details", new JSONObject().put("serviceName", "svc").put("pricingVersion", "1")));
+        }
+        assertThat(seen).containsExactly("created", "active");
+        assertThat(client.cache.get(key, Contract.class)).isNotNull();
     }
 
     @Test

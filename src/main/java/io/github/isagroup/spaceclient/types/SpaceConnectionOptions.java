@@ -98,8 +98,8 @@ public class SpaceConnectionOptions {
     }
 
     /**
-     * The organisation of a member user key ({@code usr_...}). Sent with the handshake of the
-     * authenticated {@code /contracts} events namespace ({@code {apiKey, organizationId}}), which
+     * The organisation of a member user key ({@code usr_...}). Sent with the handshakes of
+     * both authenticated event namespaces ({@code {apiKey, organizationId}}), which
      * SPACE requires for user keys. Not needed for organisation keys.
      */
     public String getOrganizationId() {
